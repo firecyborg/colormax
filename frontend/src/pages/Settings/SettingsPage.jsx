@@ -11,7 +11,7 @@ export default function SettingsPage({ account, onLogout, onDelete, onHome }) {
     return (
         <main className="settings-page">
             <header className="settings-header">
-                <button className="settings-home" type="button" onClick={onHome} aria-label="Avaleht"><Logo /></button>
+                <a className="settings-home" href="./" aria-label="Avaleht"><Logo /></a>
                 <button className="menu-toggle" type="button" aria-label="Ava menüü" aria-expanded={menuOpen} aria-controls="account-menu" onClick={() => setMenuOpen(!menuOpen)}>
                     <span /><span /><span />
                 </button>
