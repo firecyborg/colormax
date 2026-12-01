@@ -4,14 +4,12 @@ import './SettingsPage.css'
 
 export default function SettingsPage({ account, onLogout, onDelete, onHome, onCreateBook, onOpenBook }) {
     const [menuOpen, setMenuOpen] = useState(false)
-    const [notice, setNotice] = useState('')
     const [confirmDelete, setConfirmDelete] = useState(false)
-    const previewNotice = () => setNotice('See on näidisvaade. Tellimuste ja värviraamatute toimingud pole veel ühendatud.')
 
     return (
         <main className="settings-page">
             <header className="settings-header">
-                <a className="settings-home" href="./" aria-label="Avaleht"><Logo /></a>
+                <button className="settings-home" type="button" onClick={onHome} aria-label="Avaleht"><Logo /></button>
                 <button className="menu-toggle" type="button" aria-label="Ava menüü" aria-expanded={menuOpen} aria-controls="account-menu" onClick={() => setMenuOpen(!menuOpen)}>
                     <span /><span /><span />
                 </button>
@@ -36,8 +34,8 @@ export default function SettingsPage({ account, onLogout, onDelete, onHome, onCr
                 <h2 id="orders-heading">Minu tellimused</h2>
                     {account.orders.map((order) => (
                         <div className="settings-item" key={order.id}>
-                        <div className="order-summary"><div><h3>Tellimus nr {order.id}</h3><p>{order.page_count} lehekülge · {order.total_price} €</p></div><span className="order-status">{order.status}</span></div>
-                        <button type="button" className="outline-button" onClick={previewNotice}>Telli uuesti</button>
+                        <div className="order-summary"><div><h3>Tellimus nr {order.id}</h3><p>{order.page_count} lehekülge · {Number(order.total_price).toLocaleString('et-EE', { style: 'currency', currency: 'EUR' })}</p></div><span className="order-status">{order.status}</span></div>
+                        <button type="button" className="outline-button" onClick={() => onReorder(order)}>Telli uuesti</button>
                         </div>
                     ))}
             </section>
@@ -51,7 +49,6 @@ export default function SettingsPage({ account, onLogout, onDelete, onHome, onCr
                 )) : <p className="empty-books">Sul pole veel salvestatud värviraamatuid.</p>}
                 <button type="button" className="primary-button" onClick={onCreateBook}>Loo uus värviraamat</button>
             </section>
-            {notice && <p className="settings-notice" role="status">{notice}</p>}
             <section className="settings-card" aria-labelledby="logout-heading">
                 <h2 id="logout-heading">Logi välja</h2>
                 <p>Logi sellest seadmest oma kontolt välja.</p>

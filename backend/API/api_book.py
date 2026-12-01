@@ -29,3 +29,10 @@ def make_book():
         return jsonify({"error": "Kasutaja peab sisse logitud olema"}), 401
     return make_book_database(title, pages, length, user_id)
 
+@book_bp.route('/<int:book_id>', methods=['GET'])
+def get_book(book_id):
+    user_id = session.get('user_id')
+    if user_id is None:
+        return jsonify({"error": "Kasutaja peab sisse logitud olema"}), 401
+    return get_book_database(book_id, user_id)
+
