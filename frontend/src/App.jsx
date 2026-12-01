@@ -22,6 +22,7 @@ export default function App() {
     const [account, setAccount] = useState(null)
     const [isCheckingSession, setIsCheckingSession] = useState(true)
     const [sessionError, setSessionError] = useState('')
+    const [returnTo, setReturnTo] = useState(null)
 
     useEffect(() => {
         let active = true
@@ -59,6 +60,8 @@ export default function App() {
         const result = await getAccountData()
 
         if (result === null) {
+            setAccount(null)
+            setScreen('login')
             throw new Error('Seanss puudub. Logi uuesti sisse.')
         }
 
@@ -70,6 +73,36 @@ export default function App() {
     const refreshAccount = async () => {
         const result = await getAccountData()
         if (result !== null) setAccount(toAccount(result.user))
+    }
+
+    const afterLogin = async () => {
+        if (returnTo !== "book") {
+            await openSettings()
+            return
+        }
+
+        const result = await getAccountData()
+        if (result == null) {
+            throw new Error("Seanss puudub. Logi uuesti sisse.")
+        }
+
+        setAccount(toAccount(result.user))
+        setReturnTo(null)
+        setScreen("book")
+        window.scrollTo (0, 0)
+    }
+
+    const openAccount = async () => {
+        if (!account) {
+            setScreen('login')
+            return
+        }
+
+        try {
+            await openSettings()
+        } catch (error) {
+            window.alert(error.message)
+        }
     }
 
     const logout = async () => {
@@ -105,9 +138,16 @@ export default function App() {
             </p>
         )
     }
-    if (screen === 'book') return <BookPage onHome={() => setScreen('home')} onAccount={() => setScreen(account ? 'settings' : 'login')} bookId={new URLSearchParams(window.location.search).get('book')} onSaved={refreshAccount} />
+    if (screen === 'book') return <BookPage
+    account={account}
+    onHome={() => setScreen('home')}
+    onAccount={openAccount}
+    onLogin={() => { setReturnTo('book'); setScreen('login') }}
+    bookId={new URLSearchParams(window.location.search).get('book')}
+    onSaved={refreshAccount}
+    />
 
-    if (screen === 'home') return <HomePage onCreate={() => setScreen('book')} onAccount={() => setScreen(account ? 'settings' : 'login')} />
+    if (screen === 'home') return <HomePage onCreate={() => setScreen('book')} onAccount={openAccount} />
 
     if (screen === 'settings') return <SettingsPage account={account} onLogout={logout} onDelete={processDelete} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} onCreateBook={() => { window.history.replaceState(null, '', '/?screen=book'); setScreen('book') }} onOpenBook={(bookId) => { window.history.replaceState(null, '', `/?screen=book&book=${bookId}`); setScreen('book') }} />
 
@@ -120,9 +160,9 @@ export default function App() {
             <button type="button" aria-pressed={registration} onClick={() => setScreen('register')}>Loo konto</button>
         </nav>
         {registration ? (
-            <RegisterPage onContinue={openSettings} onLogin={() => setScreen('login')} />
+            <RegisterPage onContinue={afterLogin} onLogin={() => setScreen('login')} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} />
         ) : (
-            <LoginPage onContinue={openSettings} onRegister={() => setScreen('register')} />
+            <LoginPage onContinue={afterLogin} onRegister={() => setScreen('register')} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} />
         )}
         </main>
     )

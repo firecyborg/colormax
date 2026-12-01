@@ -15,12 +15,14 @@ export async function saveBook(title, pageIds, bookId) {
       title: title.trim() || 'Minu värviraamat',
       pages: pageIds,
       length: pageIds.length,
-      book_id: bookId,
     }),
   })
+
   const data = await response.json().catch(() => null)
+
   if (!response.ok || !data?.book) {
     throw new Error(data?.error || 'Raamatu salvestamine ebaõnnestus.')
   }
+
   return data.book
 }
