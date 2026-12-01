@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { registerOrder } from '../../api/order.js'
-import { saveBook } from '../../api/book.js'
+import { getBook, saveBook } from '../../api/book.js'
 import Logo from '../shared/components/Logo.jsx'
 import CheckoutPage from '../Checkout/CheckoutPage.jsx'
 import { BASE_PRICE, PAGE_PRICE, money } from '../shared/prices.js'
@@ -17,7 +17,7 @@ function readDraft() {
   }
 }
 
-export default function BookPage({ onHome, onAccount, account, onLogin }) {
+export default function BookPage({ onHome, onAccount, account, onLogin, bookId, onSaved }) {
   const [draft] = useState(readDraft)
   const [pages, setPages] = useState([])
   const [categories, setCategories] = useState([])
@@ -62,6 +62,20 @@ export default function BookPage({ onHome, onAccount, account, onLogin }) {
     return () => controller.abort()
   }, [attempt])
 
+  useEffect(() => {
+    if (!bookId) return
+    let active = true
+    getBook(bookId).then((book) => {
+      if (!active) return
+      setTitle(book.title)
+      setSelected(book.pages)
+      setSavedBook({ id: book.id, title: book.title, pages: book.pages.map((page) => page.id) })
+    }).catch((loadError) => {
+      if (active) window.alert(loadError.message)
+    })
+    return () => { active = false }
+  }, [bookId])
+
   function toggle(page) {
     setSelected((items) => items.some((item) => item.id === page.id) ? items.filter((item) => item.id !== page.id) : [...items, page])
   }
@@ -93,8 +107,9 @@ export default function BookPage({ onHome, onAccount, account, onLogin }) {
 
     setSaving(true)
     try {
-      const book = await saveBook(title, selected.map((page) => page.id))
+      const book = await saveBook(title, selected.map((page) => page.id), bookId)
       setSavedBook(book)
+      onSaved?.()
       window.alert(`Raamat „${book.title}” on salvestatud.`)
     } catch (error) {
       window.alert(error.message)
@@ -206,7 +221,7 @@ export default function BookPage({ onHome, onAccount, account, onLogin }) {
   return <div className="book-page">
     <header className="book-header"><button className="book-logo" onClick={onHome} aria-label="Avaleht"><Logo /></button><nav aria-label="Peamenüü"><button onClick={onHome}>Avaleht</button><button aria-current="page">Uus raamat</button><button onClick={onAccount}>Konto sätted</button></nav></header>
     <main className="book-main">
-      <div className="book-heading"><p className="book-eyebrow">SINU IDEED. SINU VÄRVID.</p><h1>Koosta oma värviraamat</h1><p>Vali pildid, sea need järjekorda ja vaata eelvaadet. Hind arvutatakse lehekülgede arvu järgi.</p><ol className="book-steps"><li>1 · Leheküljed</li><li>2 · Eelvaade</li><li>3 · Maksmine</li></ol></div>
+      <div className="book-heading"><p className="book-eyebrow">SINU IDEED. SINU VÄRVID.</p><h1>{bookId ? 'Muuda oma värviraamatut' : 'Koosta oma värviraamat'}</h1><p>Vali pildid, sea need järjekorda ja vaata eelvaadet. Hind arvutatakse lehekülgede arvu järgi.</p><ol className="book-steps"><li>1 · Leheküljed</li><li>2 · Eelvaade</li><li>3 · Maksmine</li></ol></div>
       <div className="book-layout">
         <section className="book-library book-card" aria-labelledby="library-title"><h2 id="library-title">Pildikogu</h2>
           <div className="book-filters" aria-label="Kategooriad"><button aria-pressed={category === 'all'} onClick={() => setCategory('all')}>Kõik</button>{categories.map((item) => <button key={item.id ?? item.ID} aria-pressed={category === String(item.id ?? item.ID)} onClick={() => setCategory(String(item.id ?? item.ID))}>{item.name}</button>)}</div>

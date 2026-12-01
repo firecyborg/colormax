@@ -18,7 +18,7 @@ function toAccount(user) {
     }
 }
 export default function App() {
-    const [screen, setScreen] = useState('home')
+    const [screen, setScreen] = useState(new URLSearchParams(window.location.search).get('screen') === 'book' ? 'book' : 'home')
     const [account, setAccount] = useState(null)
     const [isCheckingSession, setIsCheckingSession] = useState(true)
     const [sessionError, setSessionError] = useState('')
@@ -68,6 +68,11 @@ export default function App() {
         setAccount(toAccount(result.user))
         setScreen('settings')
         window.scrollTo(0, 0)
+    }
+
+    const refreshAccount = async () => {
+        const result = await getAccountData()
+        if (result !== null) setAccount(toAccount(result.user))
     }
 
     const afterLogin = async () => {
@@ -138,11 +143,13 @@ export default function App() {
     onHome={() => setScreen('home')}
     onAccount={openAccount}
     onLogin={() => { setReturnTo('book'); setScreen('login') }}
+    bookId={new URLSearchParams(window.location.search).get('book')}
+    onSaved={refreshAccount}
     />
 
     if (screen === 'home') return <HomePage onCreate={() => setScreen('book')} onAccount={openAccount} />
 
-    if (screen === 'settings') return <SettingsPage account={account} onLogout={logout} onDelete={processDelete} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} />
+    if (screen === 'settings') return <SettingsPage account={account} onLogout={logout} onDelete={processDelete} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} onCreateBook={() => { window.history.replaceState(null, '', '/?screen=book'); setScreen('book') }} onOpenBook={(bookId) => { window.history.replaceState(null, '', `/?screen=book&book=${bookId}`); setScreen('book') }} />
 
     const registration = screen === 'register'
 
