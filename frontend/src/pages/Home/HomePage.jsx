@@ -23,8 +23,8 @@ export default function HomePage({onAccount, onCreate}) {
                 <p className="badge">Hind sõltub lehekülgede arvust</p>
                 <h1 id="title">Loo ise värviraamat</h1>
                 <p className="intro">Saad ise valida pilte paljudest erinevatest teemadest ning ka kombineerida neid</p>
-                <div className="prices" aria-label="Hinnastamine"><p><strong>X€</strong><span>Baashind</span></p><p>
-                    <strong>Y€</strong><span>Iga lisatud lehekülg</span></p></div>
+                <div className="prices" aria-label="Hinnastamine"><p><strong>8€</strong><span>Baashind</span></p><p>
+                    <strong>0,45€</strong><span>Iga lisatud lehekülg</span></p></div>
                 <button className="start" onClick={openBook}>Hakka koostama <span aria-hidden="true">→</span></button>
             </section>
             <aside className="account" aria-labelledby="account-title">
