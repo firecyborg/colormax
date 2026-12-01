@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Logo from '../shared/components/Logo.jsx'
 import './SettingsPage.css'
 
-export default function SettingsPage({ account, onLogout, onDelete, onHome }) {
+export default function SettingsPage({ account, onLogout, onDelete, onHome, onCreateBook, onOpenBook }) {
     const [menuOpen, setMenuOpen] = useState(false)
     const [notice, setNotice] = useState('')
     const [confirmDelete, setConfirmDelete] = useState(false)
@@ -43,10 +43,13 @@ export default function SettingsPage({ account, onLogout, onDelete, onHome }) {
             </section>
             <section className="settings-card" aria-labelledby="books-heading">
                 <h2 id="books-heading">Minu värviraamatud</h2>
-                {account.books.map((book) => (
-                    <div className="settings-item" key={book.id}><h3>{book.title}</h3><p>Salvestatud koostatud raamat</p></div>
-                ))}
-                <button type="button" className="primary-button" onClick={previewNotice}>Loo uus värviraamat</button>
+                {account.books.length ? account.books.map((book) => (
+                    <div className="settings-item" key={book.id}>
+                        <div><h3>{book.title}</h3><p>{book.page_count} lehekülge · Salvestatud värviraamat</p></div>
+                        <button type="button" className="outline-button" onClick={() => onOpenBook(book.id)}>Ava raamat</button>
+                    </div>
+                )) : <p className="empty-books">Sul pole veel salvestatud värviraamatuid.</p>}
+                <button type="button" className="primary-button" onClick={onCreateBook}>Loo uus värviraamat</button>
             </section>
             {notice && <p className="settings-notice" role="status">{notice}</p>}
             <section className="settings-card" aria-labelledby="logout-heading">

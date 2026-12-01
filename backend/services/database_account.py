@@ -105,7 +105,14 @@ def get_account_data_database(user_id):
                 return jsonify({"error": "Kasutajat ei leitud."}), 401
 
             cursor.execute(
-                "SELECT * FROM books WHERE user_id = %s",
+                """
+                SELECT b.id, b.title, b.created_at, COUNT(bp.page_id)::int AS page_count
+                FROM books b
+                LEFT JOIN book_pages bp ON bp.book_id = b.id
+                WHERE b.user_id = %s
+                GROUP BY b.id
+                ORDER BY b.created_at DESC, b.id DESC
+                """,
                 (user_id,),
             )
             books = cursor.fetchall()

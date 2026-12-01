@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { getBook, saveBook } from '../../api/book.js'
 import Logo from '../shared/components/Logo.jsx'
 import './BookPage.css'
 
 const money = (cents) => new Intl.NumberFormat('et-EE', { style: 'currency', currency: 'EUR' }).format(cents / 100)
 const imageUrl = (page) => `/api/images/${page.file_path.split('/').map(encodeURIComponent).join('/')}`
 
-export default function BookPage({ onHome, onAccount }) {
+export default function BookPage({ onHome, onAccount, bookId, onSaved }) {
   const [pages, setPages] = useState([])
   const [categories, setCategories] = useState([])
   const [category, setCategory] = useState('all')
@@ -14,6 +15,8 @@ export default function BookPage({ onHome, onAccount }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState('')
   const preview = useRef(null)
   const order = useRef(null)
 
@@ -41,6 +44,34 @@ export default function BookPage({ onHome, onAccount }) {
     return () => controller.abort()
   }, [attempt])
 
+  useEffect(() => {
+    if (!bookId) return
+    let active = true
+    getBook(bookId).then((book) => {
+      if (active) {
+        setTitle(book.title)
+        setSelected(book.pages)
+      }
+    }).catch((loadError) => {
+      if (active) setError(loadError.message)
+    })
+    return () => { active = false }
+  }, [bookId])
+
+  async function handleSaveBook() {
+    setSaving(true)
+    setNotice('')
+    try {
+      await saveBook(title, selected.map((page) => page.id), bookId)
+      setNotice('Värviraamat salvestati.')
+      onSaved?.()
+    } catch (saveError) {
+      setNotice(saveError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   function toggle(page) {
     setSelected((items) => items.some((item) => item.id === page.id) ? items.filter((item) => item.id !== page.id) : [...items, page])
   }
@@ -59,7 +90,7 @@ export default function BookPage({ onHome, onAccount }) {
   return <div className="book-page">
     <header className="book-header"><button className="book-logo" onClick={onHome} aria-label="Avaleht"><Logo /></button><nav aria-label="Peamenüü"><button onClick={onHome}>Avaleht</button><button aria-current="page">Uus raamat</button><button onClick={onAccount}>Konto sätted</button></nav></header>
     <main className="book-main">
-      <div className="book-heading"><p className="book-eyebrow">SINU IDEED. SINU VÄRVID.</p><h1>Koosta oma värviraamat</h1><p>Vali pildid, sea need järjekorda ja vaata eelvaadet. Hind arvutatakse lehekülgede arvu järgi.</p><ol className="book-steps"><li>1 · Vali pildid</li><li>2 · Sea järjekord</li><li>3 · Telli</li></ol></div>
+      <div className="book-heading"><p className="book-eyebrow">SINU IDEED. SINU VÄRVID.</p><h1>{bookId ? 'Muuda oma värviraamatut' : 'Koosta oma värviraamat'}</h1><p>Vali pildid, sea need järjekorda ja vaata eelvaadet. Hind arvutatakse lehekülgede arvu järgi.</p><ol className="book-steps"><li>1 · Vali pildid</li><li>2 · Sea järjekord</li><li>3 · Telli</li></ol></div>
       <div className="book-layout">
         <section className="book-library book-card" aria-labelledby="library-title"><h2 id="library-title">Pildikogu</h2>
           <div className="book-filters" aria-label="Kategooriad"><button aria-pressed={category === 'all'} onClick={() => setCategory('all')}>Kõik</button>{categories.map((item) => <button key={item.id ?? item.ID} aria-pressed={category === String(item.id ?? item.ID)} onClick={() => setCategory(String(item.id ?? item.ID))}>{item.name}</button>)}</div>
@@ -73,6 +104,8 @@ export default function BookPage({ onHome, onAccount }) {
             {!selected.length && <div className="book-empty"><span aria-hidden="true">＋</span><h3>Sinu lugu algab siit</h3><p>Lisa pildikogust oma lemmikud. Need ilmuvad siia sinu valitud järjekorras.</p></div>}
             <ol className="selected-pages">{selected.map((page, index) => <li key={page.id}><span>{index + 1}</span><img src={imageUrl(page)} alt="" /><strong>{page.title}</strong><button disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Liiguta ${page.title} üles`}>↑</button><button disabled={index === selected.length - 1} onClick={() => move(index, 1)} aria-label={`Liiguta ${page.title} alla`}>↓</button><button className="remove-page" onClick={() => toggle(page)} aria-label={`Eemalda ${page.title}`}>×</button></li>)}</ol>
             <button className="book-outline" disabled={!selected.length} onClick={() => preview.current.showModal()}>Vaata eelvaadet</button>
+            <button className="book-outline" disabled={!selected.length || saving} onClick={handleSaveBook}>{saving ? 'Salvestan…' : 'Salvesta raamat'}</button>
+            {notice && <p role="status">{notice}</p>}
           </section>
           <section className="book-pricing" aria-labelledby="price-title"><h2 id="price-title">Hinnakokkuvõte</h2><dl><div><dt>Lehekülgi</dt><dd>{selected.length}</dd></div><div><dt>Alushind</dt><dd>{money(800)}</dd></div><div><dt>{selected.length} lk × {money(45)}</dt><dd>{money(selected.length * 45)}</dd></div><div className="book-total"><dt>Hind kokku</dt><dd>{money(total)}</dd></div></dl><button className="book-primary" disabled={!selected.length} onClick={() => order.current.showModal()}>Telli raamat <span aria-hidden="true">→</span></button><p className="book-price-note">Näidishinnad · tellimuse vormistamine lisandub peagi</p></section>
         </aside>
