@@ -1,32 +1,31 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, session
 from datetime import datetime
+from services.database_account import register_database, login_database, get_account_data_database, delete_account_database
+
 
 account_bp = Blueprint('account', __name__, url_prefix='/api/account')
 
 @account_bp.route('/data', methods=['GET'])
 def get_account_data():
     """Näiteandmetega"""
-    username = request.args.get("username")
-
-    return jsonify({"id": 1, "username": username, "books": "loomad", "tellimused": "loomad_tellimus"}), 200
+    if session.get('user_id') is None:
+        return jsonify({"error": "Pole kasutaja seanssi"}), 401
+    return get_account_data_database(session.get("user_id"))
 
 
 @account_bp.route('/login', methods=['POST'])
 def login():
     """Näiteandmetega"""
-    correct_password = "1234"
-    correct_username = "Jaagup"
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
-    if username == correct_username and password == correct_password:
-        return jsonify({"message": "Sisselogimine õnnestus", "user": {"username": username}}), 200
-    return jsonify({"error": "Vale kasutajanimi või parool"}), 401
+    return login_database(username, password)
 
 
 @account_bp.route('/logout', methods=['POST'])
 def logout():
     """Näiteandmetega"""
+    session.clear()
     return jsonify({"message": "väljalogimine õnnestus"}), 200
 
 
@@ -37,19 +36,7 @@ def register():
     password = data.get("password")
     email = data.get("email")
     birthday = data.get("birthday")
-    if not username:
-        return jsonify({"error": "kasutajanimi on kohustuslik"}), 400
-    if not password:
-        return jsonify({"error": "parool on kohustuslik"}), 400
-    if not email:
-        return jsonify({"error": "email on kohustuslik"}), 400
-    try:
-        datetime.strptime(birthday, "%d/%m/%Y")
-    except (ValueError, TypeError):
-        return jsonify({
-            "error": "Sisesta korrektne sünnikuupäev kujul pp/kk/aaaa."
-        }), 400
-    return jsonify({"message": "Kasutaja loomine õnnestus", "user": {"username": username}}), 200
+    return register_database(username, password, email, birthday)
 
 
 @account_bp.route('/change_password', methods=['PATCH'])
@@ -69,7 +56,13 @@ def change_password():
 
 @account_bp.route('/delete', methods=['DELETE'])
 def delete_account():
-    return jsonify({"message": "Kasutaja kustutatud"}), 200
+    user_id = session.get("user_id")
+    if user_id is None:
+        return jsonify({"error": "Pole kasutaja seanssi"}), 401
+    response, status = delete_account_database(user_id)
+    if status == 200:
+        session.clear()
+    return response, status
 
 
 
