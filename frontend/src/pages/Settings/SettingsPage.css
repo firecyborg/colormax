@@ -24,6 +24,9 @@
 .account-details dd { margin: 6px 0 0; font-size: 17px; overflow-wrap: anywhere; }
 .settings-item { padding: 16px; border: 1px solid #548f91; border-radius: 16px; }
 .settings-item p { margin: 0; }
+.saved-book-link { display:block; width:100%; padding:0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.saved-book-link h3 { color:inherit; }
+.saved-book-link:hover h3 { text-decoration:underline; }
 .order-summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .order-status { padding: 6px 14px; border: 1px solid #25c415; border-radius: 22px; background: #ebf7e9; font-size: 14px; font-weight: 700; }
 .outline-button, .danger-button { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px; font-size: 16px; font-weight: 700; }

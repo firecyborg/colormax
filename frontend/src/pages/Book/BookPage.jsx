@@ -17,13 +17,13 @@ function readDraft() {
   }
 }
 
-export default function BookPage({ onHome, onAccount, account, onLogin }) {
+export default function BookPage({ onHome, onAccount, account, onLogin, initialBook, onBookDraftConsumed }) {
   const [draft] = useState(readDraft)
   const [pages, setPages] = useState([])
   const [categories, setCategories] = useState([])
   const [category, setCategory] = useState('all')
-  const [selected, setSelected] = useState(draft?.selected ?? [])
-  const [title, setTitle] = useState(draft?.title ?? "")
+  const [selected, setSelected] = useState(initialBook?.pages ?? draft?.selected ?? [])
+  const [title, setTitle] = useState(initialBook?.title ?? draft?.title ?? "")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -33,7 +33,10 @@ export default function BookPage({ onHome, onAccount, account, onLogin }) {
   const [previewPage, setPreviewPage] = useState(0)
   const preview = useRef(null)
   const submittingOrder = useRef(false)
-  const [savedBook, setSavedBook] = useState(null)
+  const [savedBook, setSavedBook] = useState(initialBook ? { id: initialBook.id, title: initialBook.title, pages: initialBook.pages.map((page) => page.id) } : null)
+  const activeTitle = title
+  const activeSelected = selected
+  const activeSavedBook = savedBook
 
   useEffect(() => {
   sessionStorage.removeItem(DRAFT_KEY)
@@ -119,17 +122,21 @@ export default function BookPage({ onHome, onAccount, account, onLogin }) {
   }
 
   const visible = pages.filter((page) => category === 'all' || String(page.category_id) === category)
-  const total = BASE_PRICE + selected.length * PAGE_PRICE
-  const bookTitle = title.trim() || 'Minu värviraamat'
-  const matchesSavedBook = savedBook !== null
-    && savedBook.title === bookTitle
-    && savedBook.pages.length === selected.length
-    && selected.every((page, index) => page.id === savedBook.pages[index])
-  const savedBookId = matchesSavedBook ? savedBook.id : null
+  const total = BASE_PRICE + activeSelected.length * PAGE_PRICE
+  const bookTitle = activeTitle.trim() || 'Minu värviraamat'
+  const matchesSavedBook = activeSavedBook !== null
+    && activeSavedBook.title === bookTitle
+    && activeSavedBook.pages.length === activeSelected.length
+    && activeSelected.every((page, index) => page.id === activeSavedBook.pages[index])
+  const savedBookId = matchesSavedBook ? activeSavedBook.id : null
+
+  useEffect(() => {
+    if (initialBook) onBookDraftConsumed?.()
+  }, [initialBook, onBookDraftConsumed])
 
   if (checkout) return <CheckoutPage
-    title={title}
-    pages={selected}
+    title={activeTitle}
+    pages={activeSelected}
     onHome={onHome}
     onPages={() => { setCheckout(false); setPreviewStep(false) }}
     onPreview={() => { setCheckout(false); setPreviewStep(true) }}
@@ -159,7 +166,7 @@ export default function BookPage({ onHome, onAccount, account, onLogin }) {
                 ) : (
                   <div className="preview-last-page">
                     <Logo />
-                    <strong>{title.trim() || 'Minu värviraamat'}</strong>
+                    <strong>{activeTitle.trim() || 'Minu värviraamat'}</strong>
                     <span>Siin algavad sinu lood</span>
                   </div>
                 )}

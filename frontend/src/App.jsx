@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getAccountData, logoutAccount, deleteAccount } from "./api/account.js";
+import { getBook } from './api/book.js'
 import LoginPage from './pages/Login/LoginPage.jsx'
 import RegisterPage from './pages/Register/RegisterPage.jsx'
 import SettingsPage from './pages/Settings/SettingsPage.jsx'
@@ -23,6 +24,7 @@ export default function App() {
     const [isCheckingSession, setIsCheckingSession] = useState(true)
     const [sessionError, setSessionError] = useState('')
     const [returnTo, setReturnTo] = useState(null)
+    const [bookDraft, setBookDraft] = useState(null)
 
     useEffect(() => {
         let active = true
@@ -135,6 +137,8 @@ export default function App() {
     }
     if (screen === 'book') return <BookPage
     account={account}
+    initialBook={bookDraft}
+    onBookDraftConsumed={() => setBookDraft(null)}
     onHome={() => setScreen('home')}
     onAccount={openAccount}
     onLogin={() => { setReturnTo('book'); setScreen('login') }}
@@ -142,7 +146,7 @@ export default function App() {
 
     if (screen === 'home') return <HomePage onCreate={() => setScreen('book')} onAccount={openAccount} />
 
-    if (screen === 'settings') return <SettingsPage account={account} onLogout={logout} onDelete={processDelete} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} />
+    if (screen === 'settings') return <SettingsPage account={account} onLogout={logout} onDelete={processDelete} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} onCreateBook={() => { setBookDraft(null); setScreen('book'); window.scrollTo(0, 0) }} onEditBook={async (id) => { try { setBookDraft(await getBook(id)); setScreen('book'); window.scrollTo(0, 0) } catch (error) { window.alert(error.message) } }} onReorder={async (order) => { try { setBookDraft(await getBook(order.book_id)); setScreen('book'); window.scrollTo(0, 0) } catch (error) { window.alert(error.message) } }} />
 
     const registration = screen === 'register'
 

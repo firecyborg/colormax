@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify, session
-from services.database_book import make_book_database
+from services.database_book import make_book_database, get_book_database
 
 book_bp = Blueprint('book', __name__, url_prefix='/api/book')
 
@@ -13,4 +13,11 @@ def make_book():
     if user_id is None:
         return jsonify({"error": "Kasutaja peab sisse logitud olema"}), 401
     return make_book_database(title, pages, length, user_id)
+
+@book_bp.route('/<int:book_id>', methods=['GET'])
+def get_book(book_id):
+    user_id = session.get('user_id')
+    if user_id is None:
+        return jsonify({"error": "Kasutaja peab sisse logitud olema"}), 401
+    return get_book_database(book_id, user_id)
 

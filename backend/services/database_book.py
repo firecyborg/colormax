@@ -68,3 +68,29 @@ def make_book_database(title, pages, length, user_id):
         return jsonify({"error": "Raamatu loomine ebaõnnestus. Proovi hiljem uuesti."}), 500
 
     return jsonify({"message": "Raamatu loomine õnnestus", "book": {"id": book["id"], "owner": book["user_id"], "title": book["title"], "pages": created_pages, "length": length}}), 200
+
+
+def get_book_database(book_id, user_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """SELECT b.id, b.title, bp.page_id, bp.position,
+                              cp.title AS page_title, cp.file_path, cp.category_id
+                       FROM books b
+                       LEFT JOIN book_pages bp ON bp.book_id = b.id
+                       LEFT JOIN coloring_pages cp ON cp.id = bp.page_id
+                       WHERE b.id = %s AND b.user_id = %s
+                       ORDER BY bp.position""",
+                    (book_id, user_id),
+                )
+                rows = cursor.fetchall()
+    except Error:
+        return jsonify({"error": "Raamatu laadimine ebaõnnestus."}), 500
+    if not rows:
+        return jsonify({"error": "Salvestatud raamatut ei leitud."}), 404
+    book = {"id": rows[0]["id"], "title": rows[0]["title"], "pages": [
+        {"id": row["page_id"], "title": row["page_title"], "file_path": row["file_path"], "category_id": row["category_id"]}
+        for row in rows if row["page_id"] is not None
+    ]}
+    return jsonify({"book": book}), 200
