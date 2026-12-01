@@ -71,26 +71,49 @@ def make_book_database(title, pages, length, user_id):
 
 
 def get_book_database(book_id, user_id):
+    """Return a saved book and its pages only to its owner."""
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id, title FROM books WHERE id = %s AND user_id = %s", (book_id, user_id))
+            book = cursor.fetchone()
+            if book is None:
+                return jsonify({"error": "Värviraamatut ei leitud."}), 404
+            cursor.execute(
+                """
+                SELECT p.id, p.title, p.file_path, p.category_id, c.name AS category
+                FROM book_pages bp
+                JOIN coloring_pages p ON p.id = bp.page_id
+                JOIN categories c ON c.id = p.category_id
+                WHERE bp.book_id = %s
+                ORDER BY bp.position
+                """,
+                (book_id,),
+            )
+            pages = cursor.fetchall()
+    return jsonify({"book": {"id": book["id"], "title": book["title"], "pages": pages}}), 200
+
+
+def update_book_database(book_id, title, pages, user_id):
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
+        return jsonify({"error": "Pealkiri peab olema 1–100 märki."}), 400
+    if not isinstance(pages, list) or not 1 <= len(pages) <= 20 or any(type(page) is not int for page in pages):
+        return jsonify({"error": "Vali raamatule 1–20 korrektset lehekülge."}), 400
+    if len(set(pages)) != len(pages):
+        return jsonify({"error": "Lehed peavad olema unikaalsed."}), 400
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    """SELECT b.id, b.title, bp.page_id, bp.position,
-                              cp.title AS page_title, cp.file_path, cp.category_id
-                       FROM books b
-                       LEFT JOIN book_pages bp ON bp.book_id = b.id
-                       LEFT JOIN coloring_pages cp ON cp.id = bp.page_id
-                       WHERE b.id = %s AND b.user_id = %s
-                       ORDER BY bp.position""",
-                    (book_id, user_id),
-                )
-                rows = cursor.fetchall()
-    except Error:
-        return jsonify({"error": "Raamatu laadimine ebaõnnestus."}), 500
-    if not rows:
-        return jsonify({"error": "Salvestatud raamatut ei leitud."}), 404
-    book = {"id": rows[0]["id"], "title": rows[0]["title"], "pages": [
-        {"id": row["page_id"], "title": row["page_title"], "file_path": row["file_path"], "category_id": row["category_id"]}
-        for row in rows if row["page_id"] is not None
-    ]}
-    return jsonify({"book": book}), 200
+                cursor.execute("SELECT id FROM books WHERE id = %s AND user_id = %s FOR UPDATE", (book_id, user_id))
+                if cursor.fetchone() is None:
+                    return jsonify({"error": "Värviraamatut ei leitud."}), 404
+                cursor.execute("SELECT id FROM coloring_pages WHERE id = ANY(%s)", (pages,))
+                if len(cursor.fetchall()) != len(pages):
+                    return jsonify({"error": "Vähemalt üks valitud lehekülg puudub."}), 400
+                cursor.execute("UPDATE books SET title = %s WHERE id = %s", (title.strip(), book_id))
+                cursor.execute("DELETE FROM book_pages WHERE book_id = %s", (book_id,))
+                for position, page_id in enumerate(pages, start=1):
+                    cursor.execute("INSERT INTO book_pages (book_id, page_id, position) VALUES (%s, %s, %s)", (book_id, page_id, position))
+    except Error as error:
+        print(error)
+        return jsonify({"error": "Raamatu salvestamine ebaõnnestus."}), 500
+    return jsonify({"message": "Raamat salvestati", "book": {"id": book_id, "title": title.strip(), "pages": pages}}), 200
