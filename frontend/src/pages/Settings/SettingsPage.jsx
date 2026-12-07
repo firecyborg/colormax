@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Logo from '../shared/components/Logo.jsx'
 import './SettingsPage.css'
 
-export default function SettingsPage({ account, onLogout, onDelete, onHome, onCreateBook, onOpenBook }) {
+export default function SettingsPage({ account, onLogout, onDelete, onHome, onCreateBook, onOpenBook, onReorder }) {
     const [menuOpen, setMenuOpen] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -35,7 +35,7 @@ export default function SettingsPage({ account, onLogout, onDelete, onHome, onCr
                     {account.orders.map((order) => (
                         <div className="settings-item" key={order.id}>
                         <div className="order-summary"><div><h3>Tellimus nr {order.id}</h3><p>{order.page_count} lehekülge · {Number(order.total_price).toLocaleString('et-EE', { style: 'currency', currency: 'EUR' })}</p></div><span className="order-status">{order.status}</span></div>
-                        <button type="button" className="outline-button" onClick={() => onReorder(order)}>Telli uuesti</button>
+                        <button type="button" className="outline-button" onClick={() => onReorder(order.book_id)}>Telli uuesti</button>
                         </div>
                     ))}
             </section>

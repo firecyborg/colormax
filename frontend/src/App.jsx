@@ -23,6 +23,7 @@ export default function App() {
     const [isCheckingSession, setIsCheckingSession] = useState(true)
     const [sessionError, setSessionError] = useState('')
     const [returnTo, setReturnTo] = useState(null)
+    const [startAtCheckout, setStartAtCheckout] = useState(false)
 
     useEffect(() => {
         let active = true
@@ -68,6 +69,13 @@ export default function App() {
         setAccount(toAccount(result.user))
         setScreen('settings')
         window.scrollTo(0, 0)
+    }
+
+    const openBook = (bookId, checkout = false) => {
+        const url = bookId ? `/?screen=book&book=${bookId}` : '/?screen=book'
+        window.history.replaceState(null, '', url)
+        setStartAtCheckout(checkout)
+        setScreen('book')
     }
 
     const refreshAccount = async () => {
@@ -144,12 +152,21 @@ export default function App() {
     onAccount={openAccount}
     onLogin={() => { setReturnTo('book'); setScreen('login') }}
     bookId={new URLSearchParams(window.location.search).get('book')}
+    startAtCheckout={startAtCheckout}
     onSaved={refreshAccount}
     />
 
-    if (screen === 'home') return <HomePage onCreate={() => setScreen('book')} onAccount={openAccount} />
+    if (screen === 'home') return <HomePage onCreate={() => openBook()} onAccount={openAccount} />
 
-    if (screen === 'settings') return <SettingsPage account={account} onLogout={logout} onDelete={processDelete} onHome={() => { setScreen('home'); window.scrollTo(0, 0) }} onCreateBook={() => { window.history.replaceState(null, '', '/?screen=book'); setScreen('book') }} onOpenBook={(bookId) => { window.history.replaceState(null, '', `/?screen=book&book=${bookId}`); setScreen('book') }} />
+    if (screen === 'settings') return <SettingsPage
+        account={account}
+        onLogout={logout}
+        onDelete={processDelete}
+        onHome={() => { setScreen('home'); window.scrollTo(0, 0) }}
+        onCreateBook={() => openBook()}
+        onOpenBook={openBook}
+        onReorder={(bookId) => openBook(bookId, true)}
+    />
 
     const registration = screen === 'register'
 
