@@ -22,8 +22,8 @@ export default function BookPage({ onHome, onAccount, account, onLogin, bookId, 
   const [pages, setPages] = useState([])
   const [categories, setCategories] = useState([])
   const [category, setCategory] = useState('all')
-  const [selected, setSelected] = useState(initialBook?.pages ?? draft?.selected ?? [])
-  const [title, setTitle] = useState(initialBook?.title ?? draft?.title ?? "")
+  const [selected, setSelected] = useState(draft?.selected ?? [])
+  const [title, setTitle] = useState(draft?.title ?? '')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -33,7 +33,7 @@ export default function BookPage({ onHome, onAccount, account, onLogin, bookId, 
   const [previewPage, setPreviewPage] = useState(0)
   const preview = useRef(null)
   const submittingOrder = useRef(false)
-  const [savedBook, setSavedBook] = useState(initialBook ? { id: initialBook.id, title: initialBook.title, pages: initialBook.pages.map((page) => page.id) } : null)
+  const [savedBook, setSavedBook] = useState(null)
   const activeTitle = title
   const activeSelected = selected
   const activeSavedBook = savedBook
@@ -144,10 +144,6 @@ export default function BookPage({ onHome, onAccount, account, onLogin, bookId, 
     && activeSavedBook.pages.length === activeSelected.length
     && activeSelected.every((page, index) => page.id === activeSavedBook.pages[index])
   const savedBookId = matchesSavedBook ? activeSavedBook.id : null
-
-  useEffect(() => {
-    if (initialBook) onBookDraftConsumed?.()
-  }, [initialBook, onBookDraftConsumed])
 
   if (checkout) return <CheckoutPage
     title={activeTitle}
