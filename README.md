@@ -2,6 +2,11 @@
 
 Colormax on Reacti ja Flaski põhinev veebirakendus, kus kasutaja saab sirvida värvimislehti, luua värviraamatu ja esitada tellimuse. Kasutajaliides kasutab Vitet ning server salvestab konto-, raamatu- ja tellimuseandmed PostgreSQL-i andmebaasi.
 
+## Veebilehe link
+
+Veebileht on veebis saadaval lingiga: 
+https://colormax.onrender.com/
+
 ## Funktsioonid
 
 - Kasutajakonto registreerimine, sisselogimine, väljalogimine ja kustutamine.
