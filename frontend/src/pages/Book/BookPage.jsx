@@ -17,15 +17,16 @@ function readDraft() {
   }
 }
 
-export default function BookPage({ onHome, onAccount, account, onLogin, bookId, onSaved }) {
+export default function BookPage({ onHome, onAccount, account, onLogin, bookId, onSaved, startAtCheckout }) {
   const [draft] = useState(readDraft)
   const [pages, setPages] = useState([])
   const [categories, setCategories] = useState([])
   const [category, setCategory] = useState('all')
-  const [selected, setSelected] = useState(initialBook?.pages ?? draft?.selected ?? [])
-  const [title, setTitle] = useState(initialBook?.title ?? draft?.title ?? "")
+  const [selected, setSelected] = useState(draft?.selected ?? [])
+  const [title, setTitle] = useState(draft?.title ?? '')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [bookLoadError, setBookLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [checkout, setCheckout] = useState(Boolean(account && draft?.toCheckout))
   const [previewStep, setPreviewStep] = useState(false)
@@ -33,7 +34,7 @@ export default function BookPage({ onHome, onAccount, account, onLogin, bookId, 
   const [previewPage, setPreviewPage] = useState(0)
   const preview = useRef(null)
   const submittingOrder = useRef(false)
-  const [savedBook, setSavedBook] = useState(initialBook ? { id: initialBook.id, title: initialBook.title, pages: initialBook.pages.map((page) => page.id) } : null)
+  const [savedBook, setSavedBook] = useState(null)
   const activeTitle = title
   const activeSelected = selected
   const activeSavedBook = savedBook
@@ -73,11 +74,14 @@ export default function BookPage({ onHome, onAccount, account, onLogin, bookId, 
       setTitle(book.title)
       setSelected(book.pages)
       setSavedBook({ id: book.id, title: book.title, pages: book.pages.map((page) => page.id) })
+      if (startAtCheckout) setCheckout(true)
     }).catch((loadError) => {
-      if (active) window.alert(loadError.message)
+      if (!active) return
+      if (startAtCheckout) setBookLoadError(loadError.message)
+      else window.alert(loadError.message)
     })
     return () => { active = false }
-  }, [bookId])
+  }, [bookId, startAtCheckout])
 
   function toggle(page) {
     setSelected((items) => items.some((item) => item.id === page.id) ? items.filter((item) => item.id !== page.id) : [...items, page])
@@ -145,9 +149,14 @@ export default function BookPage({ onHome, onAccount, account, onLogin, bookId, 
     && activeSelected.every((page, index) => page.id === activeSavedBook.pages[index])
   const savedBookId = matchesSavedBook ? activeSavedBook.id : null
 
-  useEffect(() => {
-    if (initialBook) onBookDraftConsumed?.()
-  }, [initialBook, onBookDraftConsumed])
+  if (startAtCheckout && !savedBook) return <main className="book-main">
+    {bookLoadError ? (
+      <>
+        <p role="alert">{bookLoadError}</p>
+        <button type="button" className="book-outline" onClick={onAccount}>Tagasi konto sätetesse</button>
+      </>
+    ) : <p role="status">Laadin raamatut…</p>}
+  </main>
 
   if (checkout) return <CheckoutPage
     title={activeTitle}
