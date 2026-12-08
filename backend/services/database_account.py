@@ -164,4 +164,23 @@ def delete_account_database(user_id):
             user_deleted = cursor.fetchall()
     return jsonify({"message": "Andmed ja konto edukalt kustutatud", "user": user_deleted, "books": books_deleted, "orders": orders_deleted}), 200
 
+def reset_password_database(username, birthday, new_password):
+    try:
+        birthday_date = datetime.strptime(birthday, "%d/%m/%Y").date()
+    except (ValueError, TypeError):
+        return jsonify({"error": "Sisesta sünnipäev kujul pp/kk/aaaa."}), 400
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM users WHERE (username = %s OR email = %s) AND birthday = %s",
+                (username, username, birthday_date),
+            )
+            user = cursor.fetchone()
+            if user is None:
+                return jsonify({"error": "Kasutajanimi või sünnipäev ei klapi."}), 400
+            cursor.execute(
+                "UPDATE users SET password_hash = %s WHERE id = %s",
+                (generate_password_hash(new_password), user["id"]),
+            )
+    return jsonify({"message": "Parool on muudetud. Logi uue parooliga sisse."}), 200
 

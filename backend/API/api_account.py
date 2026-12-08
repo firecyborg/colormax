@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify, session
 from datetime import datetime
 from services.database_account import register_database, login_database, get_account_data_database, delete_account_database
+from services.database_account import register_database, login_database, get_account_data_database, delete_account_database, reset_password_database
 
 
 account_bp = Blueprint('account', __name__, url_prefix='/api/account')
@@ -39,19 +40,17 @@ def register():
     return register_database(username, password, email, birthday)
 
 
-@account_bp.route('/change_password', methods=['PATCH'])
-def change_password():
-    correct_previous_password = "1234"
-    data = request.get_json()
-    previous_password = data.get("previous_password")
+@account_bp.route('/reset_password', methods=['PATCH'])
+def reset_password():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username")
+    birthday = data.get("birthday")
     new_password = data.get("new_password")
-    if not isinstance(previous_password, str) or not previous_password:
-        return jsonify({"error": "Sisesta praegune parool."}), 400
-    if not isinstance(new_password, str) or not new_password:
-        return jsonify({"error": "Sisesta uus parool."}), 400
-    if previous_password != correct_previous_password:
-        return jsonify({"error": "Vale parool."}), 401
-    return jsonify({"message": "Parooli vahetus õnnestus"}), 200
+    if not isinstance(username, str) or not username.strip():
+        return jsonify({"error": "Sisesta kasutaja nimi või e-post"}), 400
+    if not isinstance(new_password, str) or len(new_password) < 8:
+        return jsonify({"error": "Uus parool peab olema vähemalt 8 märki."}), 400
+    return reset_password_database(username.strip(), birthday, new_password)
 
 
 @account_bp.route('/delete', methods=['DELETE'])

@@ -73,4 +73,19 @@ export async function deleteAccount(){
     return data
 }
 
-
+export async function resetPassword(values) {
+    const response = await fetch('/api/account/reset_password' , {
+        method: "PATCH",
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            username: values.username.trim(),
+            birthday: values.birthday.trim(),
+            new_password: values.newPassword,
+        }),
+    })
+    const data = await response.json().catch(() => null)
+    if (!response.ok) {
+        throw new Error (data?.error || 'Parooli muutmine ebaõnnestus.')
+    }
+    return data
+}
