@@ -9,10 +9,10 @@ const PAYMENT_OPTIONS = [
   { id: 'invoice', name: 'Arve', note: 'Saadame arve sinu e-postile.' },
 ]
 
-export default function CheckoutPage({ title, pages, onHome, onPages, onPreview, onSubmit, savedBookId }) {
+export default function CheckoutPage({ title, pages, onHome, onPages, onPreview, onSubmit, savedBookId, accountEmail }) {
   const [delivery, setDelivery] = useState(DELIVERY_OPTIONS[0].id)
   const [payment, setPayment] = useState(PAYMENT_OPTIONS[0].id)
-  const [customer, setCustomer] = useState({ name: '', email: '', address: '' })
+  const [customer, setCustomer] = useState({ name: '', email: accountEmail ?? '', address: '' })
 
   useEffect(() => {
     window.scrollTo(0, 0)
