@@ -165,6 +165,7 @@ export default function BookPage({ onHome, onAccount, account, onLogin, bookId, 
     onPages={() => { setCheckout(false); setPreviewStep(false) }}
     onPreview={() => { setCheckout(false); setPreviewStep(true) }}
     savedBookId={savedBookId}
+    accountEmail={account?.email}
     onSubmit={handleRegisterOrder}
   />
 
