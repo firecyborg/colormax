@@ -19,7 +19,7 @@ function ValidateLoginForm(values) {
     return errors
 }
 
-export default function LoginForm({ onContinue }) {
+export default function LoginForm({ onContinue, onForgot }) {
     const [errors, setErrors] = useState({})
     const [isSubmitting, setIsSubmitting] = useState(false)
     return (
@@ -66,7 +66,7 @@ export default function LoginForm({ onContinue }) {
             )}
             <div className="login-options">
             <label className="remember" htmlFor="remember">Jäta mind meelde <input id="remember" type="checkbox" /></label>
-                <button className="text-button" type="button">Unustasid parooli?
+                <button className="text-button" type="button" onClick={onForgot}>Unustasid parooli?
                 </button>
         </div>
         <button className="primary-button" type="submit" disabled={isSubmitting}>
